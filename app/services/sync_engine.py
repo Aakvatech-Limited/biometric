@@ -138,12 +138,23 @@ def _sync_device(device: store.Device) -> store.LogEntry:
         else:
             # 2b. Staging disabled: push Employee Checkins directly, as before.
             employee_map = client.get_employees_by_device_id()
+            logger.info(
+                "Employee map has %d entries; sample keys: %s",
+                len(employee_map),
+                sorted(employee_map.keys())[:10],
+            )
 
+            # Log a sample of incoming user_ids so mismatches are visible
+            sample_uids = list({r["user_id"] for r in records[:50]})
+            logger.info("Sample user_ids from device: %s", sorted(sample_uids)[:10])
+
+            no_map_uids: set = set()
             for rec in records:
                 uid = rec["user_id"]
                 employee = employee_map.get(uid)
 
                 if not employee:
+                    no_map_uids.add(uid)
                     skipped += 1
                     continue
 
@@ -175,6 +186,11 @@ def _sync_device(device: store.Device) -> store.LogEntry:
                     continue
                 pushed += 1
 
+            if no_map_uids:
+                logger.warning(
+                    "No ERPNext mapping for device user IDs: %s",
+                    sorted(no_map_uids)[:20],
+                )
             message = f"Pulled {pulled}, pushed {pushed}, skipped {skipped} (no mapping or duplicate)."
             if failed:
                 # Not "Success": keeps ADMS punches queued so rejected ones are retried
