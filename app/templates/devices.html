@@ -170,7 +170,7 @@ async function testDevice(id, name) {
   const res = await fetch(`/api/test-device/${id}`, { method: 'POST' });
   const data = await res.json();
   if (data.success) {
-    showToast(`${name}: Connected! SN: ${data.device_info?.serialnumber || 'N/A'}`, true);
+    showToast(`${name}: Connected! SN: ${data.device_info?.serialnumber || 'N/A'}${data.device_info?.protocol ? ' | ' + data.device_info.protocol + ' / ' + data.device_info.transport : ''}`, true);
   } else {
     showToast(`${name}: ${data.message}`, false);
   }

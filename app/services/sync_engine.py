@@ -11,7 +11,7 @@ import threading
 import requests
 
 from app import store
-from app.services.zk_service import pull_attendance
+from app.services.zk_service import device_options, pull_attendance
 from app.services.biotime_service import pull_transactions
 from app.services import adms_service
 from app.services.erpnext_service import ERPNextClient
@@ -98,7 +98,7 @@ def _sync_device(device: store.Device) -> store.LogEntry:
             records = adms_service.pending_records(device.terminal_sn)
             queued = len(records)
         else:
-            records = pull_attendance(device.ip_address, port=device.port)
+            records = pull_attendance(device.ip_address, port=device.port, **device_options(device))
         pulled = len(records)
 
         if pulled == 0:

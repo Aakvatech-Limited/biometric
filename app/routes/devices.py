@@ -21,6 +21,31 @@ def _parse_optional_coordinate(raw: str, label: str, minimum: float, maximum: fl
     return value
 
 
+def _direct_fields(form, source, device=None):
+    if source != "direct":
+        return {}
+    from app.services.device_secrets import seal, unseal
+    from app.services.zk_service import validate_options
+
+    protocol = form.get("communication_protocol", device.communication_protocol if device else "auto")
+    transport = form.get("transport", device.transport if device else "auto")
+    try:
+        timeout = int(form.get("connection_timeout", device.connection_timeout if device else 10))
+    except ValueError:
+        raise ValueError("Connection timeout must be an integer.") from None
+    supplied = form.get("communication_key", "")
+    existing = device.communication_key_encrypted if device else ""
+    key = supplied or (unseal(existing) if existing else "0")
+    serial = form.get("terminal_sn", "").strip()
+    if protocol in ("auto", "encrypted") and not (supplied or existing):
+        raise ValueError("Enter the configured communication key (0 only if configured).")
+    validate_options(protocol, transport, timeout, serial, key)
+    fields = {"communication_protocol": protocol, "transport": transport, "connection_timeout": timeout}
+    if supplied:
+        fields["communication_key_encrypted"] = seal(supplied)
+    return fields
+
+
 def _get_device_or_404(device_id: int):
     device = store.get_device(device_id)
     if device is None:
@@ -42,6 +67,7 @@ def new():
         try:
             latitude = _parse_optional_coordinate(request.form.get("latitude"), "Latitude", -90, 90)
             longitude = _parse_optional_coordinate(request.form.get("longitude"), "Longitude", -180, 180)
+            direct_fields = _direct_fields(request.form, store.get_settings().attendance_source)
         except ValueError as exc:
             flash(str(exc), "danger")
             return render_template("device_form.html", device=None, selected_shift_types=_parse_shift_types(request.form.get("shift_types", "")),
@@ -57,6 +83,7 @@ def new():
             shift_types=_parse_shift_types(request.form.get("shift_types", "")),
             latitude=latitude,
             longitude=longitude,
+            **direct_fields,
         )
         flash(f'Device "{device.name}" added.', "success")
         return redirect(url_for("devices.index"))
@@ -71,6 +98,7 @@ def edit(device_id):
         try:
             latitude = _parse_optional_coordinate(request.form.get("latitude"), "Latitude", -90, 90)
             longitude = _parse_optional_coordinate(request.form.get("longitude"), "Longitude", -180, 180)
+            direct_fields = _direct_fields(request.form, store.get_settings().attendance_source, device)
         except ValueError as exc:
             flash(str(exc), "danger")
             return render_template("device_form.html", device=device,
@@ -88,6 +116,7 @@ def edit(device_id):
             shift_types=_parse_shift_types(request.form.get("shift_types", "")),
             latitude=latitude,
             longitude=longitude,
+            **direct_fields,
         )
         flash(f'Device "{device.name}" updated.', "success")
         return redirect(url_for("devices.index"))

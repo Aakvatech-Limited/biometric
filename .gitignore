@@ -15,3 +15,7 @@ adms_queue.json.tmp
 # logs
 *.log
 logs/
+
+# Standalone encrypted-reader operator credentials and separately installed backend.
+.device-secrets.key
+native-reader/

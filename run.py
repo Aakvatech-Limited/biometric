@@ -78,7 +78,7 @@ def install_dependencies() -> None:
     check = subprocess.run(
         [
             PYTHON_BIN, "-c",
-            "import flask, apscheduler, zk, requests, dotenv",
+            "import flask, apscheduler, zk, requests, dotenv, cryptography",
         ],
         capture_output=True,
     )

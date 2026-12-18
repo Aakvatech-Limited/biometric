@@ -100,6 +100,10 @@ class Device:
         self.ip_address = raw.get("ip_address", "")
         self.port = int(raw.get("port") or 4370)
         self.terminal_sn = raw.get("terminal_sn", "")
+        self.communication_protocol = raw.get("communication_protocol", "legacy")
+        self.communication_key_encrypted = raw.get("communication_key_encrypted", "")
+        self.transport = raw.get("transport", "auto")
+        self.connection_timeout = int(raw.get("connection_timeout", 10))
         self.punch_direction = raw.get("punch_direction", "AUTO")
         self.is_active = bool(raw.get("is_active", True))
         self.shift_types = list(raw.get("shift_types", []))
@@ -123,6 +127,10 @@ class Device:
             "ip_address": self.ip_address,
             "port": self.port,
             "terminal_sn": self.terminal_sn,
+            "communication_protocol": self.communication_protocol,
+            "transport": self.transport,
+            "connection_timeout": self.connection_timeout,
+            "has_communication_key": bool(self.communication_key_encrypted),
             "punch_direction": self.punch_direction,
             "is_active": self.is_active,
             "latitude": self.latitude,
@@ -259,7 +267,9 @@ def get_device(device_id: int):
 
 
 def add_device(name, device_id, ip_address, port, punch_direction,
-               is_active, shift_types, terminal_sn="", latitude=None, longitude=None) -> Device:
+               is_active, shift_types, terminal_sn="", latitude=None, longitude=None,
+               communication_protocol="legacy", communication_key_encrypted="",
+               transport="auto", connection_timeout=10) -> Device:
     with _lock:
         _ensure_loaded()
         new_id = _data["next_device_id"]
@@ -271,6 +281,10 @@ def add_device(name, device_id, ip_address, port, punch_direction,
             "ip_address": ip_address,
             "port": int(port),
             "terminal_sn": terminal_sn,
+            "communication_protocol": communication_protocol,
+            "communication_key_encrypted": communication_key_encrypted,
+            "transport": transport,
+            "connection_timeout": connection_timeout,
             "punch_direction": punch_direction,
             "is_active": bool(is_active),
             "shift_types": list(shift_types),
@@ -292,7 +306,9 @@ def update_device(record_id: int, **fields):
         for d in _data["devices"]:
             if d["id"] == record_id:
                 for key in ("name", "device_id", "ip_address", "port", "terminal_sn",
-                            "punch_direction", "is_active", "shift_types", "latitude", "longitude"):
+                            "punch_direction", "is_active", "shift_types", "latitude", "longitude",
+                            "communication_protocol", "communication_key_encrypted",
+                            "transport", "connection_timeout"):
                     if key in fields:
                         d[key] = fields[key]
                 _save()

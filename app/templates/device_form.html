@@ -50,7 +50,7 @@
               <input type="number" name="device_id" class="form-control"
                 placeholder="1" min="1"
                 value="{{ device.device_id if device else 1 }}">
-              <div class="form-text" style="font-size:0.75rem">Physical device serial number</div>
+              <div class="form-text" style="font-size:0.75rem">Tag sent to ERPNext with each Checkin.</div>
             </div>
             <div class="col">
               <label class="form-label text-muted" style="font-size:0.8rem">Port</label>
@@ -64,6 +64,45 @@
             <input type="text" name="ip_address" class="form-control"
               placeholder="192.168.1.100" required
               value="{{ device.ip_address if device else '' }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Communication Protocol</label>
+            {% set selected_protocol = request.form.get('communication_protocol', device.communication_protocol if device else 'auto') %}
+            <select name="communication_protocol" class="form-select">
+              {% for value, label in [('auto', 'Automatic detection'), ('legacy', 'Legacy standalone (pyzk)'), ('encrypted', 'Encrypted standalone')] %}
+              <option value="{{ value }}" {% if selected_protocol == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Communication Key</label>
+            <input type="password" name="communication_key" class="form-control"
+              inputmode="numeric" autocomplete="new-password" maxlength="10" pattern="[0-9]+"
+              placeholder="{{ 'Leave blank to keep existing key' if device else 'Enter configured key' }}">
+            <div class="form-text">Enter 0 only if configured on the device. Blank keeps the existing key; legacy devices without one retain their original default.</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Terminal Serial Number</label>
+            <input type="text" name="terminal_sn" class="form-control"
+              value="{{ request.form.get('terminal_sn', device.terminal_sn if device else '') }}">
+            <div class="form-text">Required for encrypted standalone. Verify against the physical device label.</div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col">
+              <label class="form-label">Transport</label>
+              {% set selected_transport = request.form.get('transport', device.transport if device else 'auto') %}
+              <select name="transport" class="form-select">
+                {% for value in ['auto', 'tcp', 'udp'] %}
+                <option value="{{ value }}" {% if selected_transport == value %}selected{% endif %}>{{ value|upper }}</option>
+                {% endfor %}
+              </select>
+              <div class="form-text">Encrypted requires TCP.</div>
+            </div>
+            <div class="col">
+              <label class="form-label">Connection Timeout (seconds)</label>
+              <input name="connection_timeout" type="number" min="1" max="120" class="form-control"
+                value="{{ request.form.get('connection_timeout', device.connection_timeout if device else 10) }}">
+            </div>
           </div>
           {% endif %}
           <div class="row g-3 mb-3">
