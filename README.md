@@ -181,3 +181,80 @@ tail -f biometric_sync.log
 systemctl --user restart biometric-erpnext-sync
 systemctl --user stop biometric-erpnext-sync
 ```
+
+## Direct standalone: encrypted ZKTeco readers (experimental)
+
+Existing device records default to Legacy; no change to BioTime or ADMS is
+required. New direct devices default to Auto. Direct mode supports mixed legacy
+and encrypted devices. Auto starts a legacy connection, and switches to encrypted
+TCP only if the initial connection response is exactly 6001. Other failures
+(including rejected communication keys) stop the operation. Existing devices
+can switch to Auto by explicitly entering their configured Comm Key.
+
+### Backend setup and licensing gate
+
+The MB360 ZMM501-NF28VF-Ver2.2.1 was separately tested with a read-only
+diagnostic: 368 records of width 40, counts unchanged. The application adapter
+uses the same reviewed experimental Python backend, installed **separately**
+by an authorized administrator. No source from the backend is redistributed
+with this app. Its author has not granted a redistribution license. Obtain
+suitable authorization before using or distributing it for customer deployments;
+do not treat public source visibility as a license.
+
+With permission, obtain `reader_client.py` and `reader_crypto.py` from
+https://github.com/mohnori/zkteco-native-reader/tree/700d6d383cacbe71c11280e5d0d46dcb6bb58cf7
+and place them in a local directory outside the app or in the ignored
+`native-reader/` directory. Use the exact Git blob versions at that revision.
+If you already ran the MB360 compatibility diagnostic, these are the two
+files in its `native-reader` directory. Set the app's `.env` variable
+`BIOMETRIC_ENCRYPTED_READER_DIR` to that absolute directory (use forward slashes
+in Windows paths) and restart the background service. The adapter checks both
+source hashes and rejects missing/changed files. It never downloads code at
+runtime. The normal dependency installation now includes cryptography 50.0.1
+(Python 3.9.2+; use a currently supported Python version).
+
+Configure the physical reader with standalone communication enabled, TCP 4370,
+and the actual communication key. Do not change ADMS or firmware for this test.
+Use the trusted device LAN/private VPN and restrict the Flask app to administrators
+and trusted network clients (the existing app does not enforce authentication).
+Do not expose port 4370 or the app management interface to the public internet.
+
+1. Open Settings → Attendance Source → Direct.
+2. Devices → Add/Edit Device. Set IP and port, choose Auto or Encrypted,
+   enter the actual numeric Comm Key (explicitly enter 0 if configured),
+   terminal serial number from the physical reader, and TCP/Auto transport.
+3. Save, then Test connection. Expected result: Connected, matching serial,
+   encrypted / tcp. A missing backend, wrong key or serial mismatch fails
+   closed. No fallback to another authentication protocol follows a rejection.
+4. Confirm ERPNext Employee mappings and import start date; run Sync Once
+   on a test ERPNext site and compare Employee Checkin or Staging results.
+5. Re-run once to verify deduplication in the chosen ERPNext path before
+   enabling autosync. Confirm the device continues accepting punches.
+
+The per-device Comm Key is stored as Fernet ciphertext. The separate master
+key is generated locally in ignored `.device-secrets.key` with restrictive POSIX
+permissions or provided via `BIOMETRIC_DEVICE_SECRET_KEY` from a service secret
+store. Back up the master key separately from config.json; restrict Windows
+directory/file ACLs to the service account and administrators. Never publish
+either. An existing key is retained on blank edit; enter 0 explicitly to change
+to zero. No key, ciphertext or derived session secrets are returned by the API.
+
+The encrypted backend currently accepts only the validated 40-byte attendance
+format, a 2 MB transfer bound and 55-second session deadline. It performs no
+device-disable, unlock, clear or config commands. Its record output is captured
+in memory (raw/JSON export disabled). A larger or changing log may require a
+separate protocol improvement. Firmware/platform metadata on encrypted
+connections is not asserted. The observed standalone encryption is not
+certificate-validated TLS; the serial check is an operational identity check.
+
+CLI connection-only test from the installed venv:
+
+    python diagnose_device.py 192.168.1.9 4370 --protocol auto --serial YOUR_SERIAL
+
+The diagnostic prompts for the configured key, never as an argument.
+For K40 use its address with `--protocol legacy` and, if needed,
+`--transport udp`. No attendance is modified by either path.
+
+Development tests: `python -m unittest discover -s tests -v`.
+Physical K40 regression and full application/ERPNext integration UAT remain
+required; the earlier MB360 diagnostic is not proof of the new app flow.

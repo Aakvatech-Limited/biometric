@@ -59,8 +59,11 @@ def test_device(device_id):
                       "message": "Device has not contacted the app since it started. Check its "
                                  "Cloud Server Setting points to this PC and port."}
     else:
-        from app.services.zk_service import test_connection
-        result = test_connection(device.ip_address, device.port)
+        from app.services.zk_service import device_options, test_connection
+        try:
+            result = test_connection(device.ip_address, device.port, **device_options(device))
+        except Exception as exc:
+            result = {"success": False, "message": str(exc), "device_info": None}
     return jsonify(result)
 
 
