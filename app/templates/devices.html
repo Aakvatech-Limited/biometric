@@ -5,7 +5,7 @@
 {% block content %}
 <div class="page-header d-flex align-items-start justify-content-between">
   <div>
-    <h1><i class="bi bi-hdd-network me-2" style="color:var(--accent)"></i>Devices</h1>
+    <h1><i class="bi bi-hdd-network me-2" style="font-size:1.1rem"></i>Devices</h1>
     <p>Manage ZKTeco biometric devices connected to this server.</p>
   </div>
   <a href="{{ url_for('devices.new') }}" class="btn btn-primary btn-sm">
@@ -50,9 +50,9 @@
           </td>
           <td data-label="{{ 'Terminal SN' if attendance_source in ('biotime', 'adms') else 'IP : Port' }}">
             {% if attendance_source in ('biotime', 'adms') %}
-              <code style="color:#79c0ff">{{ device.terminal_sn or '—' }}</code>
+              <code>{{ device.terminal_sn or '—' }}</code>
             {% else %}
-              <code style="color:#79c0ff">{{ device.ip_address }}:{{ device.port }}</code>
+              <code>{{ device.ip_address }}:{{ device.port }}</code>
             {% endif %}
           </td>
           <td data-label="Direction">
@@ -65,7 +65,7 @@
               <span class="badge badge-muted-soft">No</span>
             {% endif %}
           </td>
-          <td data-label="Last Synced" style="font-size:0.8rem; color:#8b949e">
+          <td data-label="Last Synced" style="color:var(--text-muted)">
             {% if device.last_synced_at %}<span data-utc-datetime="{{ device.last_synced_at.isoformat() }}Z" data-include-year="true">{{ device.last_synced_at.strftime('%d %b %Y %H:%M') }} UTC</span>{% else %}—{% endif %}
           </td>
           <td data-label="Status">
@@ -109,8 +109,8 @@
         </tr>
         {% else %}
         <tr>
-          <td colspan="8" class="text-center py-5" style="color:#8b949e">
-            <i class="bi bi-hdd-network" style="font-size:2rem; display:block; margin-bottom:0.5rem"></i>
+          <td colspan="8" class="text-center py-5" style="color:var(--text-muted)">
+            <i class="bi bi-hdd-network" style="font-size:2rem; display:block; margin-bottom:0.5rem; color:var(--text-muted)"></i>
             No devices configured yet.
             <a href="{{ url_for('devices.new') }}" class="d-block mt-1">Add your first device →</a>
           </td>
@@ -138,7 +138,7 @@
 function showToast(msg, ok) {
   const t = document.getElementById('syncToast');
   document.getElementById('toastBody').textContent = msg;
-  t.className = `toast text-white ${ok ? 'bg-success' : 'bg-danger'}`;
+  t.className = `toast border ${ok ? 'badge-success-soft' : 'badge-danger-soft'}`;
   new bootstrap.Toast(t, { delay: 4000 }).show();
 }
 

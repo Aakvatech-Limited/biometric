@@ -5,7 +5,7 @@
 {% block content %}
 <div class="page-header d-flex align-items-start justify-content-between">
   <div>
-    <h1><i class="bi bi-grid-1x2 me-2" style="color:var(--accent)"></i>Dashboard</h1>
+    <h1><i class="bi bi-grid-1x2 me-2"></i>Dashboard</h1>
     <p>Overview of all devices and recent sync activity.</p>
   </div>
   <button class="btn btn-primary btn-sm" id="syncAllBtn" onclick="syncAll()">
@@ -58,7 +58,7 @@
   </div>
   <div class="col-6 col-md-3">
     <div class="card stat-card">
-      <div class="stat-value" style="color:#f85149">{{ stats.failed_syncs }}</div>
+      <div class="stat-value" style="color:#c92a2a">{{ stats.failed_syncs }}</div>
       <div class="stat-label"><i class="bi bi-x-circle me-1"></i>Failed Syncs</div>
     </div>
   </div>
@@ -91,9 +91,9 @@
             <span class="status-dot {% if device.is_active %}online{% else %}offline{% endif %} me-1"></span>
             {{ device.name }}
           </td>
-          <td data-label="IP"><code style="color:#79c0ff">{{ device.ip_address }}:{{ device.port }}</code></td>
+          <td data-label="IP"><code>{{ device.ip_address }}:{{ device.port }}</code></td>
           <td data-label="Direction"><span class="badge badge-muted-soft">{{ device.punch_direction }}</span></td>
-          <td data-label="Last Synced" style="font-size:0.8rem; color:#8b949e">
+          <td data-label="Last Synced" style="font-size:0.8rem; color:var(--text-muted)">
             {% if device.last_synced_at %}<span data-utc-datetime="{{ device.last_synced_at.isoformat() }}Z" data-include-year="true">{{ device.last_synced_at.strftime('%d %b %Y %H:%M') }} UTC</span>{% else %}—{% endif %}
           </td>
           <td data-label="Status">
@@ -119,7 +119,7 @@
         </tr>
         {% else %}
         <tr>
-          <td colspan="6" class="text-center py-4" style="color:#8b949e">
+          <td colspan="6" class="text-center py-4" style="color:var(--text-muted)">
             No devices yet. <a href="{{ url_for('devices.new') }}">Add your first device →</a>
           </td>
         </tr>
@@ -133,7 +133,7 @@
 <div class="card">
   <div class="card-header d-flex align-items-center justify-content-between">
     <span><i class="bi bi-journal-code me-2"></i>Recent Sync Logs</span>
-    <small style="color:#8b949e">Times: <span data-local-timezone>local timezone</span> · live refresh</small>
+    <small style="color:var(--text-muted)">Times: <span data-local-timezone>local timezone</span> · live refresh</small>
   </div>
   <div class="table-responsive">
     <table class="table mb-0 card-table">
@@ -151,7 +151,7 @@
       <tbody>
         {% for log in recent_logs %}
         <tr>
-          <td data-label="Time" style="font-size:0.8rem; color:#8b949e; white-space:nowrap">
+          <td data-label="Time" style="font-size:0.8rem; color:var(--text-muted); white-space:nowrap">
             <span data-utc-datetime="{{ log.synced_at.isoformat() }}Z" data-include-seconds="true">{{ log.synced_at.strftime('%d %b %H:%M:%S') }} UTC</span>
           </td>
           <td data-label="Device" style="font-size:0.875rem">{{ log.device_name }}</td>
@@ -167,13 +167,13 @@
           <td data-label="Pulled" style="font-size:0.875rem">{{ log.records_pulled }}</td>
           <td data-label="Pushed" style="font-size:0.875rem">{{ log.records_pushed }}</td>
           <td data-label="Skipped" style="font-size:0.875rem">{{ log.records_skipped }}</td>
-          <td data-label="Message" style="font-size:0.8rem; color:#8b949e">
+          <td data-label="Message" style="font-size:0.8rem; color:var(--text-muted)">
             {{ log.message or '—' }}
           </td>
         </tr>
         {% else %}
         <tr>
-          <td colspan="7" class="text-center py-4" style="color:#8b949e">No sync logs yet.</td>
+          <td colspan="7" class="text-center py-4" style="color:var(--text-muted)">No sync logs yet.</td>
         </tr>
         {% endfor %}
       </tbody>

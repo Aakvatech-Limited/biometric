@@ -4,10 +4,10 @@
 
 {% block content %}
 <div class="page-header">
-  <a href="{{ url_for('devices.index') }}" style="color:#8b949e; font-size:0.8rem; text-decoration:none">
+  <a href="{{ url_for('devices.index') }}" style="color:var(--text-muted); font-size:0.8rem; text-decoration:none">
     <i class="bi bi-arrow-left me-1"></i>Devices
   </a>
-  <h1 class="mt-1"><i class="bi bi-journal-code me-2" style="color:var(--accent)"></i>{{ device.name }} — Sync Logs</h1>
+  <h1 class="mt-1"><i class="bi bi-journal-code me-2"></i>{{ device.name }} — Sync Logs</h1>
   <p>{{ device.ip_address }}:{{ device.port }} &middot; Last 50 records &middot; Times: <span data-local-timezone>local timezone</span> &middot; live refresh</p>
 </div>
 
@@ -27,7 +27,7 @@
       <tbody>
         {% for log in logs %}
         <tr>
-          <td data-label="Time" style="font-size:0.8rem; color:#8b949e; white-space:nowrap">
+          <td data-label="Time" style="font-size:0.8rem; color:var(--text-muted); white-space:nowrap">
             <span data-utc-datetime="{{ log.synced_at.isoformat() }}Z" data-include-year="true" data-include-seconds="true">{{ log.synced_at.strftime('%d %b %Y %H:%M:%S') }} UTC</span>
           </td>
           <td data-label="Status">
@@ -42,11 +42,11 @@
           <td data-label="Pulled">{{ log.records_pulled }}</td>
           <td data-label="Pushed">{{ log.records_pushed }}</td>
           <td data-label="Skipped">{{ log.records_skipped }}</td>
-          <td data-label="Message" style="font-size:0.8rem; color:#8b949e">{{ log.message or '—' }}</td>
+          <td data-label="Message" style="font-size:0.8rem; color:var(--text-muted)">{{ log.message or '—' }}</td>
         </tr>
         {% else %}
         <tr>
-          <td colspan="6" class="text-center py-5" style="color:#8b949e">No logs for this device yet.</td>
+          <td colspan="6" class="text-center py-5" style="color:var(--text-muted)">No logs for this device yet.</td>
         </tr>
         {% endfor %}
       </tbody>
