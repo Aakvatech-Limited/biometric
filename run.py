@@ -13,11 +13,13 @@ Non-technical users only need to run:
 No manual venv activation or pip commands needed.
 """
 
+import hashlib
 import os
 import platform
 import socket
 import subprocess
 import sys
+import urllib.request
 import webbrowser
 
 # --------------------------------------------------------------------------- #
@@ -38,6 +40,80 @@ PIP_BIN = os.path.join(
 
 PORT = int(os.environ.get("BIOMETRIC_PORT", 5050))
 DASHBOARD_URL = f"http://localhost:{PORT}"
+
+# Encrypted reader backend — pinned commit, verified by git blob SHA-1
+_READER_COMMIT = "700d6d383cacbe71c11280e5d0d46dcb6bb58cf7"
+_READER_FILES = {
+    "reader_crypto.py": "16f9b6abc1324517bcc35e8aae04cedeb95255e3",
+    "reader_client.py": "d5a0b5c6f1f0a57b38360e1da4e735c716d6f274",
+}
+_READER_DIR = os.path.join(APP_DIR, "native-reader")
+_RAW_BASE = f"https://raw.githubusercontent.com/mohnori/zkteco-native-reader/{_READER_COMMIT}"
+_ENV_FILE = os.path.join(APP_DIR, ".env")
+_ENV_KEY = "BIOMETRIC_ENCRYPTED_READER_DIR"
+
+
+def _blob_sha1(data: bytes) -> str:
+    return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+
+
+def _file_ok(path: str, expected: str) -> bool:
+    try:
+        return _blob_sha1(open(path, "rb").read()) == expected
+    except OSError:
+        return False
+
+
+def _set_env_var(key: str, value: str) -> None:
+    """Add or update a line in .env without touching other lines."""
+    lines = []
+    found = False
+    if os.path.exists(_ENV_FILE):
+        with open(_ENV_FILE, "r", encoding="utf-8") as f:
+            lines = f.readlines()
+    for i, line in enumerate(lines):
+        if line.startswith(f"{key}=") or line.startswith(f"# {key}="):
+            lines[i] = f"{key}={value}\n"
+            found = True
+            break
+    if not found:
+        lines.append(f"{key}={value}\n")
+    with open(_ENV_FILE, "w", encoding="utf-8") as f:
+        f.writelines(lines)
+
+
+def setup_encrypted_reader() -> None:
+    """Download the pinned encrypted reader backend if missing or hash-mismatched."""
+    all_ok = all(
+        _file_ok(os.path.join(_READER_DIR, name), expected)
+        for name, expected in _READER_FILES.items()
+    )
+    if all_ok and os.environ.get(_ENV_KEY) == _READER_DIR:
+        print("[✓] Encrypted reader backend already set up.")
+        return
+
+    if not all_ok:
+        print("[…] Downloading encrypted reader backend (pinned commit)...")
+        os.makedirs(_READER_DIR, exist_ok=True)
+        for name, expected in _READER_FILES.items():
+            dest = os.path.join(_READER_DIR, name)
+            url = f"{_RAW_BASE}/{name}"
+            with urllib.request.urlopen(url) as resp:  # noqa: S310
+                data = resp.read()
+            digest = _blob_sha1(data)
+            if digest != expected:
+                raise RuntimeError(
+                    f"Integrity check failed for {name} (got {digest}, expected {expected}). "
+                    "The downloaded file does not match the pinned commit."
+                )
+            with open(dest, "wb") as f:
+                f.write(data)
+        print("[✓] Encrypted reader backend downloaded and verified.")
+
+    # Ensure .env points to the reader dir and the current process sees it.
+    _set_env_var(_ENV_KEY, _READER_DIR)
+    os.environ[_ENV_KEY] = _READER_DIR
+    print(f"[✓] {_ENV_KEY} set to {_READER_DIR}")
 
 
 def print_banner() -> None:
@@ -154,6 +230,7 @@ def main() -> None:
     try:
         create_venv()
         install_dependencies()
+        setup_encrypted_reader()
         launch_app()
     except (subprocess.CalledProcessError, FileNotFoundError, OSError) as exc:
         print(f"\n[✗] Setup failed: {exc}")
